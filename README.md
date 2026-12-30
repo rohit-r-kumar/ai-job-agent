@@ -1,60 +1,63 @@
-# AI Job Agent — Free Starter
+# AI Job Agent Free — v2
 
-A zero-paid-infrastructure job discovery and review dashboard. It uses public job feeds, transparent rule-based matching, GitHub Actions scheduling, GitHub Pages, and optional Gmail email alerts.
+## Included
+- Public-feed discovery from Arbeitnow, Remotive and Remote OK.
+- Rule-based remote and India/global eligibility filtering.
+- Deduplication, score and matched-skill display.
+- Static dashboard with status filters and counts.
+- GitHub Actions workflow for review/status changes.
+- Browser-only cover-letter draft helper.
+- Optional Gmail SMTP notifications.
+- No paid AI API, database, server or Redis.
 
-## What it does
-- Checks public job feeds on a schedule (default: every six hours).
-- Filters for remote roles and India/global eligibility.
-- Scores jobs using keyword rules.
-- Saves discovered jobs in `public/data/jobs.json`.
-- Sends an email for newly discovered matches when SMTP secrets are configured.
-- Publishes a static dashboard through GitHub Pages.
+## Important limitations
+- The score is a keyword heuristic, not an AI model or hiring probability.
+- Feeds do not cover all LinkedIn, Naukri, Indeed, Foundit or company vacancies.
+- Do not scrape pages or automate access contrary to platform terms.
+- This starter does not submit applications. "Approve to apply" means permission for you to apply manually on the employer's website.
+- GitHub scheduled workflows are best-effort and can be delayed.
+- GitHub Pages is public for this free setup. Job listing data is public. Do not place personal resume files, contact details or secrets in `public/`.
+- Dashboard review actions open a GitHub Actions workflow. They do not directly call a privileged API from the browser.
 
-## What it does not do
-- It does not submit job applications.
-- It does not log in to job portals or bypass CAPTCHA.
-- It does not guarantee every portal or vacancy is indexed.
-- It does not verify salary if the employer does not publish it.
-- It is not an always-on service; GitHub scheduled runs may be delayed.
+## Run on Mac
+Install Node.js 20 or 22 LTS. Then:
+```bash
+npm install
+npm run typecheck
+npm run discover
+```
+To preview dashboard locally:
+```bash
+npx --yes http-server public
+```
 
-## Run locally on Mac
-1. Install Node.js 20 or 22 LTS.
-2. Unzip the project and open Terminal in the project folder.
-3. Run:
-   ```bash
-   npm install
-   npm run typecheck
-   npm run discover
-   ```
-4. Open `public/index.html` using a local static server, for example:
-   ```bash
-   npx http-server public
-   ```
-   Then open the local URL printed by the command.
+## Update existing GitHub repository
+Extract this v2 ZIP into the existing project folder, replacing old project files. Then:
+```bash
+git add .
+git commit -m "Complete job review dashboard and workflows"
+git push
+```
+Do not create a new repository if the first repository already exists.
 
-For local email testing, set `SMTP_USER`, `SMTP_PASS`, and `ALERT_TO` in your shell environment. Never commit credentials.
+## GitHub setup
+1. In repository Settings → Pages, select GitHub Actions as the deployment source.
+2. In Actions, enable workflows if GitHub asks.
+3. Run `Discover jobs and publish dashboard` once from Actions → workflow → Run workflow.
+4. Optional email secrets: Settings → Secrets and variables → Actions:
+   - `SMTP_USER`
+   - `SMTP_PASS` (Google App Password, not your normal password)
+   - `ALERT_TO`
+5. After Pages deployment succeeds, use the Pages URL shown in Settings → Pages.
 
-## Deploy free with GitHub
-1. Create a GitHub repository named `ai-job-agent-free`. Keep it private if you do not want your job data public. Note: GitHub Pages on free accounts generally requires a public repository.
-2. Upload/push all project files to the `main` branch.
-3. In repository Settings → Pages → Build and deployment, choose **GitHub Actions**.
-4. In Settings → Secrets and variables → Actions, add:
-   - `SMTP_USER`: Gmail address used to send alerts.
-   - `SMTP_PASS`: Gmail App Password (requires 2-Step Verification; do not use your normal Gmail password).
-   - `ALERT_TO`: destination email address.
-5. If you do not want email, omit the three secrets; discovery still works.
-6. Go to Actions and manually run **Discover jobs and publish dashboard** once.
-7. After successful deployment, find the Pages URL under Settings → Pages.
+## Approve / save / reject / update status
+1. In the dashboard, choose an action on a job card.
+2. It opens the `Review job` workflow and copies the job ID when browser clipboard access is available.
+3. Choose Run workflow, paste the exact job ID, choose the matching action, and run.
+4. The workflow updates `public/data/jobs.json` and commits the change.
+5. Run the discovery/deploy workflow to republish updated data if the dashboard does not update automatically.
 
-## Gmail setup
-Use Google's official App Password process if available for your account. If App Passwords are unavailable, leave email secrets unset and use the dashboard. Never share your password or app password in chat or source code.
-
-## Schedule
-The workflow runs at minute 17 every six hours. GitHub cron is best-effort, not exact real-time. You can change the cron expression in `.github/workflows/discover-and-deploy.yml`.
-
-## Matching preferences
-Edit `src/scoring.ts` to tune target titles, skills, and thresholds. The current rules are a starting point and should be reviewed. The salary filter is deliberately cautious because many feeds omit salary and use inconsistent formats.
+Actions: `approve`, `save`, `reject`, `applied`, `interview`, `offer`, `close`.
 
 ## Privacy
-The dashboard JSON is published with GitHub Pages and is publicly accessible. Do not publish your resume, phone number, email address, home address, or other sensitive personal information in `public/`. The starter stores job listings only. If you need a private dashboard, use a private repository and local dashboard instead of GitHub Pages, or choose a hosting plan that supports private Pages.
-# ai-job-agent
+Never store passwords, app passwords, resume documents or sensitive personal information in this repository. A public Pages dashboard exposes all files in the published `public` directory.

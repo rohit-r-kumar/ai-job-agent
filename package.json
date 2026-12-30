@@ -1,0 +1,18 @@
+{
+  "name": "ai-job-agent-free",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "discover": "tsx src/discover.ts",
+    "typecheck": "tsc --noEmit",
+    "review": "tsx scripts/review-job.ts"
+  },
+  "dependencies": { "nodemailer": "^6.9.16" },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/nodemailer": "^6.4.17",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

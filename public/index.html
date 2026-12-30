@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Job Agent — Review Dashboard</title>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#18212f;background:#f4f6fa}*{box-sizing:border-box}
+body{margin:0}.wrap{max-width:1100px;margin:30px auto;padding:0 16px}.panel,.job{background:#fff;border:1px solid #e1e7ef;border-radius:14px;padding:18px;margin-bottom:14px}
+h1{margin:0 0 6px;font-size:26px}h2{font-size:18px;margin:0 0 6px}.muted{color:#64748b;font-size:13px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.pill{font-size:12px;border-radius:20px;padding:5px 9px;background:#e9f5ed;color:#17643b}
+input,textarea,select,button{font:inherit;border:1px solid #cbd5e1;border-radius:8px;padding:9px}input,textarea{width:100%}
+button{cursor:pointer;background:#172b4d;color:white;border-color:#172b4d}button.secondary{background:white;color:#172b4d}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.stats{background:#f7f9fc;padding:12px;border-radius:10px}
+.statnum{font-size:24px;font-weight:700}.job .meta{color:#475569;font-size:13px;margin:8px 0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+a{color:#1457b8;font-weight:600}.skills{font-size:13px;color:#475569}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+small{color:#64748b}.notice{background:#fff8e6;border:1px solid #f1d89b;border-radius:10px;padding:12px;font-size:13px}
+</style></head><body><main class="wrap">
+<header class="panel">
+<div class="top"><div><h1>AI Job Agent</h1><div class="muted">Vacancy discovery · matching · human review</div></div><span class="pill">Approval required</span></div>
+<p class="muted">Rule-based matching. No applications are submitted automatically. Review jobs on the employer's official site.</p>
+<div class="grid" id="stats"></div>
+<div class="tabs"><input id="search" style="max-width:360px" placeholder="Search title, company or skill">
+<select id="filter"><option value="all">All statuses</option><option value="pending_review">Pending review</option><option value="saved">Saved</option><option value="approved_to_apply">Approved to apply</option><option value="applied">Applied</option><option value="interview">Interview</option><option value="offer">Offer</option><option value="rejected">Rejected</option><option value="closed">Closed</option></select></div>
+<div class="notice">Approval actions are securely processed through GitHub Actions. Select an action on a job card, copy its ID, then use the linked workflow and enter the ID. This avoids putting a GitHub token in this public dashboard.</div>
+</header>
+<section id="jobs"></section>
+<section class="panel">
+<h2>Cover letter draft helper</h2>
+<p class="muted">Enter your own verified details. This helper runs in your browser and does not upload your resume.</p>
+<div class="grid"><label>Your name<input id="name" placeholder="Your name"></label><label>Current role<input id="role" placeholder="Senior Software Engineer"></label></div>
+<label>Relevant experience and achievements<textarea id="experience" rows="3" placeholder="Add only accurate experience and achievements."></textarea></label>
+<label>Job title / company<input id="target" placeholder="Role and company"></label>
+<button id="generate" style="margin-top:10px">Generate cover letter</button>
+<textarea id="letter" rows="10" style="margin-top:10px" placeholder="Your cover letter draft will appear here."></textarea>
+<button class="secondary" id="copy" style="margin-top:8px">Copy cover letter</button>
+</section></main>
+<script>
+let jobs=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function init(){
+ const r=await fetch('./data/jobs.json',{cache:'no-store'}); jobs=await r.json(); render();
+}
+function render(){
+ const count=s=>jobs.filter(j=>j.status===s).length;
+ document.querySelector('#stats').innerHTML=[
+ ['Discovered',jobs.length],['Awaiting review',count('pending_review')],['Approved',count('approved_to_apply')],['Applied',count('applied')]
+ ].map(([l,n])=>`<div class="stats"><div class="statnum">${n}</div><div class="muted">${l}</div></div>`).join('');
+ const q=document.querySelector('#search').value.toLowerCase(), f=document.querySelector('#filter').value;
+ const list=jobs.filter(j=>(f==='all'||j.status===f)&&(`${j.title} ${j.company} ${j.location} ${(j.matchedSkills||[]).join(' ')}`).toLowerCase().includes(q));
+ document.querySelector('#jobs').innerHTML=list.map(j=>`<article class="job">
+ <div class="top"><h2>${esc(j.title)}</h2><span class="pill">${j.score}/100 match</span></div>
+ <b>${esc(j.company)}</b><div class="meta">${esc(j.location)} · ${esc(j.source)} · Status: <b>${esc(j.status)}</b></div>
+ <div class="skills">Matched skills: ${esc((j.matchedSkills||[]).join(', ')||'Not specified')}</div>
+ <p class="muted">${esc((j.description||'').slice(0,380))}${(j.description||'').length>380?'…':''}</p>
+ <a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Review vacancy / employer application ↗</a>
+ <div class="actions"><button data-id="${esc(j.id)}" data-action="approve">Approve to apply</button><button class="secondary" data-id="${esc(j.id)}" data-action="save">Save for later</button><button class="secondary" data-id="${esc(j.id)}" data-action="reject">Reject</button><button class="secondary" data-id="${esc(j.id)}" data-action="copy">Copy job ID</button></div></article>`).join('')||'<div class="panel muted">No jobs in this view. Run the GitHub Actions discovery workflow to refresh.</div>';
+ document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>action(b.dataset.id,b.dataset.action)));
+}
+function action(id,a){
+ if(a==='copy'){navigator.clipboard?.writeText(id);alert('Job ID: '+id+'\\nCopied if clipboard permission is available.');return;}
+ const owner=location.pathname.split('/')[1], repo=location.pathname.split('/')[2];
+ const workflow=`https://github.com/${owner}/${repo}/actions/workflows/review-job.yml`;
+ navigator.clipboard?.writeText(id);
+ alert(`Job ID: ${id}\\n\\n1. Open the Review job workflow.\\n2. Click Run workflow.\\n3. Enter this Job ID.\\n4. Choose action: ${a}.\\n5. Run workflow.\\n\\nThe job ID was copied where browser permissions allow.`);
+ window.open(workflow,'_blank','noopener');
+}
+document.querySelector('#search').addEventListener('input',render);
+document.querySelector('#filter').addEventListener('change',render);
+document.querySelector('#generate').addEventListener('click',()=>{
+ const name=document.querySelector('#name').value.trim()||'[Your name]';
+ const role=document.querySelector('#role').value.trim()||'[Current role]';
+ const exp=document.querySelector('#experience').value.trim()||'[Add relevant, accurate experience and achievements]';
+ const target=document.querySelector('#target').value.trim()||'[Position] at [Company]';
+ document.querySelector('#letter').value=`Dear Hiring Team,\\n\\nI am writing to express my interest in ${target}. I am a ${role} with experience relevant to the role.\\n\\n${exp}\\n\\nI would welcome the opportunity to discuss how my background aligns with your team's needs. Thank you for your time and consideration.\\n\\nRegards,\\n${name}`;
+});
+document.querySelector('#copy').addEventListener('click',()=>navigator.clipboard?.writeText(document.querySelector('#letter').value));
+init().catch(e=>document.querySelector('#jobs').textContent='Unable to load job data: '+e.message);
+</script></body></html>

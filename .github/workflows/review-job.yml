@@ -1,0 +1,43 @@
+name: Review job
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Exact job ID copied from the dashboard
+        required: true
+        type: string
+      action:
+        description: Review decision or application status
+        required: true
+        type: choice
+        options: [approve, save, reject, applied, interview, offer, close]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  update-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Update job status
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          REVIEW_ACTION: ${{ inputs.action }}
+        run: npm run review -- "$JOB_ID" "$REVIEW_ACTION"
+      - name: Commit review status
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/jobs.json
+          git commit -m "Update job review status"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
