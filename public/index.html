@@ -57,7 +57,7 @@ function render(){
 function action(id,a){
  if(a==='copy'){navigator.clipboard?.writeText(id);alert('Job ID: '+id+'\\nCopied if clipboard permission is available.');return;}
  const owner=location.pathname.split('/')[1], repo=location.pathname.split('/')[2];
- const workflow=`https://github.com/${owner}/${repo}/actions/workflows/review-job.yml`;
+ const workflow = 'https://github.com/rohit-r-kumar/ai-job-agent/actions/workflows/review-job.yml';
  navigator.clipboard?.writeText(id);
  alert(`Job ID: ${id}\\n\\n1. Open the Review job workflow.\\n2. Click Run workflow.\\n3. Enter this Job ID.\\n4. Choose action: ${a}.\\n5. Run workflow.\\n\\nThe job ID was copied where browser permissions allow.`);
  window.open(workflow,'_blank','noopener');
