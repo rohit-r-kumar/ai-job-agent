@@ -15,8 +15,9 @@
       "ci/cd",
       "kubernetes"
     ],
-    "status": "pending_review",
-    "discoveredAt": "2027-01-02T06:20:00.610Z"
+    "status": "approved_to_apply",
+    "discoveredAt": "2027-01-02T06:20:00.610Z",
+    "reviewedAt": "2027-01-02T07:28:16.410Z"
   },
   {
     "id": "arbeitnow-data-platform-engineer-edinburgh-284055",
